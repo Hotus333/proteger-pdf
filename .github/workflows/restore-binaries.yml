@@ -1,0 +1,34 @@
+name: Restaurer le wasm
+on:
+  push:
+    branches: [main]
+    paths:
+      - "_b64/**"
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decoder le wasm si les 4 parties sont presentes
+        run: |
+          set -euo pipefail
+          n=$(ls _b64/assets/qpdf-DoMQ-ZAf.wasm.part0* 2>/dev/null | wc -l)
+          echo "parties: $n"
+          if [ "$n" -ne 4 ]; then echo "pas encore complet"; exit 0; fi
+          mkdir -p assets
+          cat $(ls _b64/assets/qpdf-DoMQ-ZAf.wasm.part0* | sort) | base64 -d > assets/qpdf-DoMQ-ZAf.wasm
+          ls -l assets/qpdf-DoMQ-ZAf.wasm
+          git hash-object assets/qpdf-DoMQ-ZAf.wasm
+          rm -rf _b64
+          rm -f .github/workflows/restore-binaries.yml
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Restauration du fichier wasm"
+          git push
