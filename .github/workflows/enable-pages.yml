@@ -1,0 +1,22 @@
+name: Activer GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/enable-pages.yml"
+permissions:
+  contents: write
+  pages: write
+jobs:
+  enable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Creer le site Pages (branche main, racine)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          gh api -X POST repos/Hotus333/proteger-pdf/pages -f 'source[branch]=main' -f 'source[path]=/' 
+          echo "exit=$?"
+          gh api repos/Hotus333/proteger-pdf/pages
+          echo "get_exit=$?"
