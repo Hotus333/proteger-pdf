@@ -9,24 +9,25 @@
     <meta name="theme-color" content="#1F4E5F" />
     <meta
       name="description"
-      content="Ajoutez un mot de passe d'ouverture à un PDF, uniquement sur cet appareil. Aucun fichier n'est envoyé."
+      content="Protégez un PDF par mot de passe, ou retirez sa protection, uniquement sur cet appareil. Aucun fichier n'est envoyé."
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Protéger PDF" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <title>Protéger PDF</title>
-    <script type="module" crossorigin src="./assets/index-CPcHDuAi.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BAIefbBw.css">
+    <script type="module" crossorigin src="./assets/index-D7ynzFQ6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BVa1P1vW.css">
   </head>
   <body>
     <div class="page">
       <header class="hero">
         <p class="eyebrow">Traitement local · hors ligne une fois installée</p>
         <h1>Protéger PDF</h1>
-        <p class="lede">
+        <p class="lede" id="lede">
           Ajoutez un mot de passe d'ouverture. Le fichier reste sur cet appareil :
           rien n'est envoyé sur Internet.
         </p>
@@ -50,112 +51,199 @@
         </div>
       </aside>
 
+      <div class="mode-switch" role="tablist" aria-label="Choisir une action">
+        <button
+          type="button"
+          class="mode-button"
+          id="mode-protect"
+          role="tab"
+          aria-selected="true"
+          aria-controls="protect-form"
+          data-mode="protect"
+        >
+          Protéger
+        </button>
+        <button
+          type="button"
+          class="mode-button"
+          id="mode-unlock"
+          role="tab"
+          aria-selected="false"
+          aria-controls="unlock-form"
+          data-mode="unlock"
+        >
+          Retirer la protection
+        </button>
+      </div>
+
       <main class="card">
         <form id="protect-form">
-        <section
-          id="dropzone"
-          class="dropzone"
-          tabindex="0"
-          aria-label="Choisir ou déposer un PDF"
-        >
-          <input
-            id="file-input"
-            class="visually-hidden"
-            type="file"
-            accept="application/pdf,.pdf"
-            multiple
-          />
-          <p class="drop-title">Déposez un PDF ici</p>
-          <p class="drop-help">ou choisissez un fichier sur l'appareil</p>
-          <button type="button" id="pick-button" class="btn">Choisir un PDF</button>
-          <p class="drop-note">Plusieurs PDF possibles, avec le même mot de passe.</p>
-        </section>
-
-        <ul id="file-list" class="file-list" hidden></ul>
-
-        <div id="current-password-block" class="field" hidden>
-          <label for="current-password">Mot de passe actuel du PDF</label>
-          <div class="password-row">
+          <section
+            id="dropzone"
+            class="dropzone"
+            aria-label="Choisir ou déposer un PDF"
+          >
             <input
-              id="current-password"
-              type="password"
-              autocomplete="current-password"
-              spellcheck="false"
+              id="file-input"
+              class="dropzone-input"
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
             />
-            <button
-              type="button"
-              class="btn btn-ghost toggle"
-              data-toggle="current-password"
-              aria-pressed="false"
-            >
-              Afficher
-            </button>
-          </div>
-          <p class="hint">
-            Ce fichier est déjà protégé. Le mot de passe actuel sert uniquement à
-            l'ouvrir ici, puis un nouveau mot de passe sera appliqué.
-          </p>
-        </div>
+            <div class="dropzone-copy">
+              <p class="drop-title">Déposez un PDF ici</p>
+              <p class="drop-help">ou choisissez un fichier sur l'appareil</p>
+              <span class="btn" id="pick-button">Choisir un PDF</span>
+              <p class="drop-note" id="drop-note">Plusieurs PDF possibles, avec le même mot de passe.</p>
+            </div>
+          </section>
 
-        <div class="field">
-          <label for="password">Mot de passe d'ouverture</label>
-          <div class="password-row">
+          <ul id="file-list" class="file-list" hidden></ul>
+
+          <div id="protect-fields">
+            <div id="current-password-block" class="field" hidden>
+              <label for="current-password">Mot de passe actuel du PDF</label>
+              <div class="password-row">
+                <input
+                  id="current-password"
+                  type="password"
+                  autocomplete="current-password"
+                  spellcheck="false"
+                />
+                <button
+                  type="button"
+                  class="btn btn-ghost toggle"
+                  data-toggle="current-password"
+                  aria-pressed="false"
+                >
+                  Afficher
+                </button>
+              </div>
+              <p class="hint">
+                Ce fichier est déjà protégé. Le mot de passe actuel sert uniquement à
+                l'ouvrir ici, puis un nouveau mot de passe sera appliqué.
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="password">Mot de passe d'ouverture</label>
+              <div class="password-row">
+                <input
+                  id="password"
+                  type="password"
+                  autocomplete="new-password"
+                  spellcheck="false"
+                />
+                <button
+                  type="button"
+                  class="btn btn-ghost toggle"
+                  data-toggle="password"
+                  aria-pressed="false"
+                >
+                  Afficher
+                </button>
+              </div>
+              <p id="strength" class="hint" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <label for="password-confirm">Confirmer le mot de passe</label>
+              <div class="password-row">
+                <input
+                  id="password-confirm"
+                  type="password"
+                  autocomplete="new-password"
+                  spellcheck="false"
+                />
+                <button
+                  type="button"
+                  class="btn btn-ghost toggle"
+                  data-toggle="password-confirm"
+                  aria-pressed="false"
+                >
+                  Afficher
+                </button>
+              </div>
+              <p id="mismatch" class="warn" hidden>Les deux mots de passe ne correspondent pas.</p>
+            </div>
+          </div>
+
+          <p id="size-warning" class="warn" hidden></p>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+          <div id="progress-wrap" class="progress-wrap" hidden>
+            <progress id="progress" max="100"></progress>
+            <span id="progress-label">Préparation…</span>
+          </div>
+          <p id="error" class="error" role="alert" hidden></p>
+
+          <button type="submit" id="protect-button" class="btn btn-primary" disabled>
+            Protéger le PDF
+          </button>
+        </form>
+
+        <form id="unlock-form" hidden>
+          <section
+            id="unlock-dropzone"
+            class="dropzone"
+            aria-label="Choisir ou déposer un PDF protégé"
+          >
             <input
-              id="password"
-              type="password"
-              autocomplete="new-password"
-              spellcheck="false"
+              id="unlock-file-input"
+              class="dropzone-input"
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
             />
-            <button
-              type="button"
-              class="btn btn-ghost toggle"
-              data-toggle="password"
-              aria-pressed="false"
-            >
-              Afficher
-            </button>
+            <div class="dropzone-copy">
+              <p class="drop-title">Déposez un PDF protégé ici</p>
+              <p class="drop-help">ou choisissez un fichier sur l'appareil</p>
+              <span class="btn">Choisir un PDF</span>
+              <p class="drop-note">L'original n'est pas modifié. Une copie sans protection est créée.</p>
+            </div>
+          </section>
+
+          <ul id="unlock-file-list" class="file-list" hidden></ul>
+
+          <div class="field">
+            <label for="unlock-password" id="unlock-password-label">Mot de passe du PDF</label>
+            <div class="password-row">
+              <input
+                id="unlock-password"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="btn btn-ghost toggle"
+                data-toggle="unlock-password"
+                aria-pressed="false"
+              >
+                Afficher
+              </button>
+            </div>
+            <p class="hint" id="unlock-password-hint">
+              Le mot de passe sert uniquement à ouvrir le fichier sur cet appareil. Il n'est pas enregistré.
+            </p>
           </div>
-          <p id="strength" class="hint" aria-live="polite"></p>
-        </div>
 
-        <div class="field">
-          <label for="password-confirm">Confirmer le mot de passe</label>
-          <div class="password-row">
-            <input
-              id="password-confirm"
-              type="password"
-              autocomplete="new-password"
-              spellcheck="false"
-            />
-            <button
-              type="button"
-              class="btn btn-ghost toggle"
-              data-toggle="password-confirm"
-              aria-pressed="false"
-            >
-              Afficher
-            </button>
+          <p id="unlock-size-warning" class="warn" hidden></p>
+          <p id="unlock-status" class="status" role="status" aria-live="polite"></p>
+          <div id="unlock-progress-wrap" class="progress-wrap" hidden>
+            <progress id="unlock-progress" max="100"></progress>
+            <span id="unlock-progress-label">Préparation…</span>
           </div>
-          <p id="mismatch" class="warn" hidden>Les deux mots de passe ne correspondent pas.</p>
-        </div>
+          <p id="unlock-error" class="error" role="alert" hidden></p>
 
-        <p id="size-warning" class="warn" hidden></p>
-        <p id="status" class="status" role="status" aria-live="polite"></p>
-        <div id="progress-wrap" class="progress-wrap" hidden>
-          <progress id="progress" max="100"></progress>
-          <span id="progress-label">Préparation…</span>
-        </div>
-        <p id="error" class="error" role="alert" hidden></p>
-
-        <button type="submit" id="protect-button" class="btn btn-primary" disabled>
-          Protéger le PDF
-        </button>
+          <button type="submit" id="unlock-button" class="btn btn-primary" disabled>
+            Retirer la protection
+          </button>
         </form>
       </main>
 
       <section id="results" class="card results" hidden>
-        <h2>Fichier protégé</h2>
-        <p class="hint">
+        <h2 id="results-title">Fichier protégé</h2>
+        <p class="hint" id="results-hint">
           À l'ouverture, Adobe Reader, Aperçu et les lecteurs Android demanderont
           ce mot de passe.
         </p>
@@ -165,8 +253,8 @@
 
       <footer class="footer">
         <p>
-          Chiffrement PDF standard AES-256, réalisé dans le navigateur avec qpdf.
-          Aucune statistique, aucun compte, aucun envoi de fichier.
+          Traitement local avec qpdf. Aucune statistique, aucun compte, aucun envoi de fichier.
+          Le mot de passe n'est pas enregistré.
         </p>
       </footer>
     </div>

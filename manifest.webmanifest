@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Protéger PDF",
   "short_name": "Protéger PDF",
-  "description": "Ajoutez un mot de passe d'ouverture à vos fichiers PDF, uniquement sur cet appareil.",
+  "description": "Ajoutez ou retirez le mot de passe d'ouverture de vos fichiers PDF, uniquement sur cet appareil.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",

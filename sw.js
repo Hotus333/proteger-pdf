@@ -1,7 +1,7 @@
 /* Service worker for Protéger PDF. PRECACHE is filled in at build time. */
-const CACHE = "proteger-pdf-f2acff391374";
+const CACHE = "proteger-pdf-40830ee6a25a";
 const SHARED = "proteger-pdf-shared";
-const PRECACHE = ["./", "./index.html", "./assets/index-BAIefbBw.css", "./assets/index-CPcHDuAi.js", "./assets/qpdf-DoMQ-ZAf.wasm", "./assets/worker-CkMdLot7.js", "./favicon.svg", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512-maskable.png", "./icons/icon-512.png", "./manifest.webmanifest"];
+const PRECACHE = ["./", "./index.html", "./assets/index-BVa1P1vW.css", "./assets/index-D7ynzFQ6.js", "./assets/qpdf-DoMQ-ZAf.wasm", "./assets/worker-CkMdLot7.js", "./favicon.svg", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512-maskable.png", "./icons/icon-512.png", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -41,6 +41,12 @@ async function handleShare(request) {
   return Response.redirect(redirectTo.href, 303);
 }
 
+function isMutable(request, url) {
+  if (request.mode === "navigate") return true;
+  const path = url.pathname;
+  return path.endsWith("/sw.js") || path.endsWith("/index.html") || path.endsWith("/manifest.webmanifest") || path.endsWith("/");
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -55,21 +61,27 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
-      if (cached) return cached;
-      try {
-        const fresh = await fetch(request);
-        if (fresh.ok && request.method === "GET") {
-          cache.put(request, fresh.clone());
+      if (isMutable(request, url)) {
+        try {
+          const fresh = await fetch(request);
+          if (fresh.ok) cache.put(request, fresh.clone());
+          return fresh;
+        } catch (error) {
+          const cached = await cache.match(request, { ignoreSearch: true });
+          if (cached) return cached;
+          if (request.mode === "navigate") {
+            const fallback = (await cache.match("./index.html")) || (await cache.match("./"));
+            if (fallback) return fallback;
+          }
+          throw error;
         }
-        return fresh;
-      } catch (error) {
-        if (request.mode === "navigate") {
-          const fallback = await cache.match("./index.html") || await cache.match("./");
-          if (fallback) return fallback;
-        }
-        throw error;
       }
+
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const fresh = await fetch(request);
+      if (fresh.ok) cache.put(request, fresh.clone());
+      return fresh;
     })(),
   );
 });
